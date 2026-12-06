@@ -47,9 +47,13 @@ fly-frontend). Change the format in both places or in neither.
 
 ## Schedule and limits
 
-Hourly (`7 * * * *`). Each run makes at most 40 AI requests (3 teams each), so 24 runs stay under 960 a day, below OpenRouter's free
-limit for an account with purchased credits (about 1,000 a day, 20 a minute). With no credits the limit is far lower (about 50 a day):
-set `AI_CALL_BUDGET=2` and expect fewer teams per day. `npm run probe` measures the real numbers for your key.
+Hourly updates come from **Press Box hourly chain** (`.github/workflows/press-box-hourly.yml`): one job dispatches `press-box.yml`
+with `mode=daily` (hourly shard) every hour for five hours, then starts the next chain job. No personal token or Cloudflare Worker is
+required; it uses the repository `GITHUB_TOKEN`. If a chain job stops early, cron `17 */6 * * *` starts a fresh chain as a backstop.
+`press-box.yml` also keeps cron `7 * * * *` as an extra backup (~once per hour at :07).
+
+Each run makes at most 40 AI requests with the default budget (3 teams each); this repo sets `AI_CALL_BUDGET=1` in Actions so each
+run refreshes at most one team per shard. `npm run probe` measures the real numbers for your key.
 
 GitHub turns off scheduled workflows in a public repo after 60 days with no repository activity; any commit, or re-enabling the workflow
 in the Actions tab, turns it back on.

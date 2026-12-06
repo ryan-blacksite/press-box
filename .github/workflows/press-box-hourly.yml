@@ -1,0 +1,32 @@
+# Chains hourly press-box.yml runs using the default GITHUB_TOKEN (no PAT). A six-hour cron plus self-restart
+# replaces the former Cloudflare Worker dispatch when its fine-grained token expires.
+name: Press Box hourly chain
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  actions: write
+
+concurrency:
+  group: press-box-hourly
+  cancel-in-progress: false
+
+jobs:
+  chain:
+    if: github.repository == 'ryan-blacksite/press-box'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Dispatch press-box hourly, then re-chain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for i in 1 2 3 4 5; do
+            gh workflow run press-box.yml --ref main -f mode=daily
+            sleep 3600
+          done
+          gh workflow run press-box-hourly.yml --ref main
